@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UTM Builder for KOL Campaigns</title>
+<meta name="description" content="Free UTM link builder for KOL, community and creator campaigns. Clean, consistent links so every sign-up can be traced back to the creator who brought it.">
+<style>
+  :root {
+    --bg: #f7f7f5; --card: #ffffff; --text: #1a1a1a; --muted: #6b6b6b;
+    --line: #e3e3df; --accent: #3a5bd9; --accent-text: #ffffff;
+    --warn-bg: #fff6e0; --warn-text: #7a5300; --ok: #1f7a4d;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #141414; --card: #1d1d1d; --text: #ececec; --muted: #9a9a9a;
+      --line: #2e2e2e; --accent: #7b96ff; --accent-text: #0f0f0f;
+      --warn-bg: #3a2e10; --warn-text: #f3cf7a; --ok: #5fd19b;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 24px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+  label { display: block; font-weight: 600; font-size: .9rem; margin: 14px 0 4px; }
+  label:first-child { margin-top: 0; }
+  .hint { font-weight: 400; color: var(--muted); }
+  input, select { width: 100%; padding: 10px 12px; font: inherit; color: var(--text);
+    background: var(--bg); border: 1px solid var(--line); border-radius: 8px; }
+  input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+  @media (max-width: 560px) { .row { grid-template-columns: 1fr; } }
+  #custom-source, #custom-medium { margin-top: 6px; }
+  .out { font-family: var(--mono); font-size: .85rem; word-break: break-all;
+    background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 12px; min-height: 48px; }
+  .actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  button { font: inherit; font-weight: 600; padding: 9px 16px; border-radius: 8px; cursor: pointer;
+    border: 1px solid var(--line); background: var(--card); color: var(--text); }
+  button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  .warns { margin: 12px 0 0; padding: 0; list-style: none; }
+  .warns li { background: var(--warn-bg); color: var(--warn-text); border-radius: 6px; padding: 6px 10px; margin-top: 6px; font-size: .88rem; }
+  .status { color: var(--ok); font-size: .88rem; margin-left: 4px; align-self: center; }
+  table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  td.link { font-family: var(--mono); word-break: break-all; }
+  .empty { color: var(--muted); font-size: .9rem; }
+  footer { color: var(--muted); font-size: .85rem; margin-top: 24px; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <h1>UTM builder for KOL campaigns</h1>
+  <p class="sub">Give every creator their own tracked link, so every sign-up can be traced back to the person who brought it.</p>
+
+  <section class="card">
+    <label for="url">Landing page URL</label>
+    <input id="url" type="url" placeholder="https://yourexchange.com/signup" autocomplete="off">
+
+    <div class="row">
+      <div>
+        <label for="source">Source <span class="hint">(where the click comes from)</span></label>
+        <select id="source">
+          <option value="x">x</option>
+          <option value="youtube">youtube</option>
+          <option value="telegram">telegram</option>
+          <option value="instagram">instagram</option>
+          <option value="linkedin">linkedin</option>
+          <option value="discord">discord</option>
+          <option value="newsletter">newsletter</option>
+          <option value="event">event</option>
+          <option value="__custom">other…</option>
+        </select>
+        <input id="custom-source" placeholder="custom source" hidden>
+      </div>
+      <div>
+        <label for="medium">Medium <span class="hint">(type of traffic)</span></label>
+        <select id="medium">
+          <option value="kol">kol</option>
+          <option value="community">community</option>
+          <option value="social">social</option>
+          <option value="paid">paid</option>
+          <option value="referral">referral</option>
+          <option value="email">email</option>
+          <option value="__custom">other…</option>
+        </select>
+        <input id="custom-medium" placeholder="custom medium" hidden>
+      </div>
+    </div>
+
+    <label for="campaign">Campaign <span class="hint">(e.g. diwali-nov26, futures-launch-dec26)</span></label>
+    <input id="campaign" placeholder="futures-launch-dec26" autocomplete="off">
+
+    <div class="row">
+      <div>
+        <label for="content">Creator / content <span class="hint">(KOL handle)</span></label>
+        <input id="content" placeholder="cryptoxyz" autocomplete="off">
+      </div>
+      <div>
+        <label for="term">Term <span class="hint">(optional: post or slot)</span></label>
+        <input id="term" placeholder="video-1" autocomplete="off">
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <label>Your link</label>
+    <div class="out" id="out"><span class="empty">Fill in the URL, source, medium and campaign.</span></div>
+    <ul class="warns" id="warns"></ul>
+    <div class="actions">
+      <button class="primary" id="copy" disabled>Copy link</button>
+      <button id="save" disabled>Add to list</button>
+      <span class="status" id="status"></span>
+    </div>
+  </section>
+
+  <section class="card">
+    <label>This session's links</label>
+    <div id="list"><p class="empty">Links you add show up here, ready to paste into your tracker.</p></div>
+    <div class="actions">
+      <button id="copy-all" disabled>Copy all as CSV</button>
+      <button id="clear" disabled>Clear list</button>
+    </div>
+  </section>
+
+  <footer>
+    Everything runs in your browser. Nothing is sent anywhere.
+    Naming rules: <a href="https://github.com/0xkrishnac7/utm-builder/blob/main/naming-rules.md">naming-rules.md</a> ·
+    Templates: <a href="https://github.com/0xkrishnac7/kol-campaign-kit">kol-campaign-kit</a> ·
+    Made by <a href="https://x.com/0xKrishnac7">krishna</a>
+  </footer>
+</main>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var fields = ['url', 'source', 'custom-source', 'medium', 'custom-medium', 'campaign', 'content', 'term'];
+  var saved = [];
+  var current = null;
+
+  // lowercase, spaces/underscores to hyphens, drop anything that isn't a-z 0-9 - .
+  function clean(v) {
+    return (v || '').trim().toLowerCase()
+      .replace(/^@/, '')
+      .replace(/[\s_]+/g, '-')
+      .replace(/[^a-z0-9.\-]/g, '')
+      .replace(/-+/g, '-')
+      .replace(/^-|-$/g, '');
+  }
+
+  function pick(selectId, customId) {
+    var v = $(selectId).value;
+    return v === '__custom' ? $(customId).value : v;
+  }
+
+  function build() {
+    var warns = [];
+    var raw = $('url').value.trim();
+    var parts = {
+      utm_source: pick('source', 'custom-source'),
+      utm_medium: pick('medium', 'custom-medium'),
+      utm_campaign: $('campaign').value,
+      utm_content: $('content').value,
+      utm_term: $('term').value
+    };
+
+    Object.keys(parts).forEach(function (k) {
+      var c = clean(parts[k]);
+      if (parts[k] && c !== parts[k].trim()) warns.push(k + ' was cleaned to "' + c + '" (lowercase, hyphens, no spaces).');
+      parts[k] = c;
+    });
+
+    current = null;
+    if (!raw || !parts.utm_source || !parts.utm_medium || !parts.utm_campaign) {
+      render(null, warns);
+      return;
+    }
+
+    if (!/^https?:\/\//i.test(raw)) { raw = 'https://' + raw; warns.push('Added https:// to the URL.'); }
+    var u;
+    try { u = new URL(raw); } catch (e) { render(null, ['That URL doesn\'t look valid.']); return; }
+    if (u.protocol === 'http:') warns.push('URL uses http, not https. Some platforms flag that.');
+
+    var existing = [];
+    u.searchParams.forEach(function (_, k) { if (/^utm_/i.test(k)) existing.push(k); });
+    existing.forEach(function (k) { u.searchParams.delete(k); });
+    if (existing.length) warns.push('Removed UTM tags already in the URL (' + existing.join(', ') + ').');
+
+    Object.keys(parts).forEach(function (k) { if (parts[k]) u.searchParams.set(k, parts[k]); });
+    if (parts.utm_medium === 'kol' && !parts.utm_content) warns.push('Add the creator handle in "content", or you won\'t know which KOL drove the sign-ups.');
+
+    current = { link: u.toString(), source: parts.utm_source, medium: parts.utm_medium,
+      campaign: parts.utm_campaign, content: parts.utm_content, term: parts.utm_term };
+    render(current.link, warns);
+  }
+
+  function render(link, warns) {
+    var out = $('out');
+    out.textContent = '';
+    if (link) { out.textContent = link; }
+    else {
+      var s = document.createElement('span');
+      s.className = 'empty';
+      s.textContent = 'Fill in the URL, source, medium and campaign.';
+      out.appendChild(s);
+    }
+    var ul = $('warns');
+    ul.textContent = '';
+    warns.forEach(function (w) { var li = document.createElement('li'); li.textContent = w; ul.appendChild(li); });
+    $('copy').disabled = !link;
+    $('save').disabled = !link;
+    $('status').textContent = '';
+  }
+
+  function copyText(text, msg) {
+    var done = function () { $('status').textContent = msg; setTimeout(function () { $('status').textContent = ''; }, 2000); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallback(text); done(); });
+    } else { fallback(text); done(); }
+  }
+  function fallback(text) {
+    var t = document.createElement('textarea');
+    t.value = text; document.body.appendChild(t); t.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(t);
+  }
+
+  function csvCell(v) { v = String(v || ''); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+
+  function renderList() {
+    var box = $('list');
+    box.textContent = '';
+    $('copy-all').disabled = !saved.length;
+    $('clear').disabled = !saved.length;
+    if (!saved.length) {
+      var p = document.createElement('p'); p.className = 'empty';
+      p.textContent = 'Links you add show up here, ready to paste into your tracker.';
+      box.appendChild(p); return;
+    }
+    var table = document.createElement('table');
+    var head = document.createElement('tr');
+    ['creator', 'source', 'campaign', 'link'].forEach(function (h) { var th = document.createElement('th'); th.textContent = h; head.appendChild(th); });
+    table.appendChild(head);
+    saved.forEach(function (r) {
+      var tr = document.createElement('tr');
+      [r.content || '-', r.source, r.campaign, r.link].forEach(function (v, i) {
+        var td = document.createElement('td'); td.textContent = v; if (i === 3) td.className = 'link'; tr.appendChild(td);
+      });
+      table.appendChild(tr);
+    });
+    box.appendChild(table);
+  }
+
+  fields.forEach(function (id) { $(id).addEventListener('input', build); $(id).addEventListener('change', build); });
+  $('source').addEventListener('change', function () { $('custom-source').hidden = this.value !== '__custom'; });
+  $('medium').addEventListener('change', function () { $('custom-medium').hidden = this.value !== '__custom'; });
+
+  $('copy').addEventListener('click', function () { if (current) copyText(current.link, 'Copied ✓'); });
+  $('save').addEventListener('click', function () {
+    if (!current) return;
+    if (saved.some(function (r) { return r.link === current.link; })) { $('status').textContent = 'Already in the list'; return; }
+    saved.push(current); renderList(); $('status').textContent = 'Added ✓';
+    $('content').value = ''; $('term').value = ''; build(); $('content').focus();
+  });
+  $('copy-all').addEventListener('click', function () {
+    var rows = [['creator', 'source', 'medium', 'campaign', 'term', 'link']].concat(saved.map(function (r) {
+      return [r.content, r.source, r.medium, r.campaign, r.term, r.link];
+    }));
+    copyText(rows.map(function (r) { return r.map(csvCell).join(','); }).join('\n'), 'CSV copied ✓');
+  });
+  $('clear').addEventListener('click', function () { saved = []; renderList(); });
+
+  build();
+})();
+</script>
+</body>
+</html>
