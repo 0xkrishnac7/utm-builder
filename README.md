@@ -13,15 +13,22 @@ this tool gives every creator a clean, consistent link in a few seconds.
 - cleans every value automatically: lowercase, hyphens, no spaces, no `@`
 - removes old UTM tags already in the URL so you don't double-tag
 - warns you when a KOL link has no creator handle (the most common mistake)
-- keeps a list of the links you make, and copies them as CSV for your tracker
+- **bulk mode:** paste a list of creators (one per line) and get all their links at once
+- keeps a list of the links you make, and copies or downloads them as CSV for your tracker
 
 everything runs in your browser. nothing is stored or sent anywhere.
 
 ## how to use it with a KOL campaign
 1. pick one campaign name and stick to it (e.g. `futures-launch-dec26`)
-2. make one link per creator, with their handle in **content**
+2. make one link per creator, with their handle in **content**. got 20 creators? paste them all into **bulk mode**:
+   ```
+   cryptoxyz
+   desitrader, youtube
+   @BitBaba, x, thread-1
+   ```
+   each line is `handle, source, term`. source and term are optional
 3. if a creator does more than one post, add the post in **term** (`video-1`, `thread-2`)
-4. copy all links as CSV and paste them into your tracker
+4. copy or download all links as CSV and paste them into your tracker
 5. judge each creator on sign-ups and retained users from their link, not on views
 
 ## naming rules
