@@ -29,9 +29,11 @@
   label { display: block; font-weight: 600; font-size: .9rem; margin: 14px 0 4px; }
   label:first-child { margin-top: 0; }
   .hint { font-weight: 400; color: var(--muted); }
-  input, select { width: 100%; padding: 10px 12px; font: inherit; color: var(--text);
+  textarea { resize: vertical; font-family: var(--mono); font-size: .88rem; }
+  .note { color: var(--muted); font-size: .85rem; margin: 6px 0 0; }
+  input, select, textarea { width: 100%; padding: 10px 12px; font: inherit; color: var(--text);
     background: var(--bg); border: 1px solid var(--line); border-radius: 8px; }
-  input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
   .row { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
   @media (max-width: 560px) { .row { grid-template-columns: 1fr; } }
   #custom-source, #custom-medium { margin-top: 6px; }
@@ -120,10 +122,22 @@
   </section>
 
   <section class="card">
+    <label for="bulk">Bulk mode <span class="hint">(one creator per line: handle, source, term)</span></label>
+    <textarea id="bulk" rows="6" placeholder="cryptoxyz&#10;desitrader, youtube&#10;@BitBaba, x, thread-1"></textarea>
+    <p class="note">Uses the landing page, medium and campaign above. Source and term are optional: if you leave the source out, it uses the one picked above.</p>
+    <ul class="warns" id="bulk-warns"></ul>
+    <div class="actions">
+      <button class="primary" id="bulk-make" disabled>Make links</button>
+      <span class="status" id="bulk-status"></span>
+    </div>
+  </section>
+
+  <section class="card">
     <label>This session's links</label>
     <div id="list"><p class="empty">Links you add show up here, ready to paste into your tracker.</p></div>
     <div class="actions">
       <button id="copy-all" disabled>Copy all as CSV</button>
+      <button id="download" disabled>Download CSV</button>
       <button id="clear" disabled>Clear list</button>
     </div>
   </section>
@@ -158,32 +172,23 @@
     return v === '__custom' ? $(customId).value : v;
   }
 
-  function build() {
+  // builds one link. returns { row, warns } where row is null if something required is missing
+  function makeLink(raw, input) {
     var warns = [];
-    var raw = $('url').value.trim();
-    var parts = {
-      utm_source: pick('source', 'custom-source'),
-      utm_medium: pick('medium', 'custom-medium'),
-      utm_campaign: $('campaign').value,
-      utm_content: $('content').value,
-      utm_term: $('term').value
-    };
+    var parts = {};
+    raw = (raw || '').trim();
 
-    Object.keys(parts).forEach(function (k) {
-      var c = clean(parts[k]);
-      if (parts[k] && c !== parts[k].trim()) warns.push(k + ' was cleaned to "' + c + '" (lowercase, hyphens, no spaces).');
+    Object.keys(input).forEach(function (k) {
+      var c = clean(input[k]);
+      if (input[k] && c !== String(input[k]).trim()) warns.push(k + ' was cleaned to "' + c + '" (lowercase, hyphens, no spaces).');
       parts[k] = c;
     });
 
-    current = null;
-    if (!raw || !parts.utm_source || !parts.utm_medium || !parts.utm_campaign) {
-      render(null, warns);
-      return;
-    }
+    if (!raw || !parts.utm_source || !parts.utm_medium || !parts.utm_campaign) return { row: null, warns: warns };
 
     if (!/^https?:\/\//i.test(raw)) { raw = 'https://' + raw; warns.push('Added https:// to the URL.'); }
     var u;
-    try { u = new URL(raw); } catch (e) { render(null, ['That URL doesn\'t look valid.']); return; }
+    try { u = new URL(raw); } catch (e) { return { row: null, warns: ['That URL doesn\'t look valid.'] }; }
     if (u.protocol === 'http:') warns.push('URL uses http, not https. Some platforms flag that.');
 
     var existing = [];
@@ -191,12 +196,61 @@
     existing.forEach(function (k) { u.searchParams.delete(k); });
     if (existing.length) warns.push('Removed UTM tags already in the URL (' + existing.join(', ') + ').');
 
-    Object.keys(parts).forEach(function (k) { if (parts[k]) u.searchParams.set(k, parts[k]); });
+    ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'].forEach(function (k) {
+      if (parts[k]) u.searchParams.set(k, parts[k]);
+    });
     if (parts.utm_medium === 'kol' && !parts.utm_content) warns.push('Add the creator handle in "content", or you won\'t know which KOL drove the sign-ups.');
 
-    current = { link: u.toString(), source: parts.utm_source, medium: parts.utm_medium,
-      campaign: parts.utm_campaign, content: parts.utm_content, term: parts.utm_term };
-    render(current.link, warns);
+    return { warns: warns, row: { link: u.toString(), source: parts.utm_source, medium: parts.utm_medium,
+      campaign: parts.utm_campaign, content: parts.utm_content, term: parts.utm_term } };
+  }
+
+  function build() {
+    var r = makeLink($('url').value, {
+      utm_source: pick('source', 'custom-source'),
+      utm_medium: pick('medium', 'custom-medium'),
+      utm_campaign: $('campaign').value,
+      utm_content: $('content').value,
+      utm_term: $('term').value
+    });
+    current = r.row;
+    render(current ? current.link : null, r.warns);
+    $('bulk-make').disabled = !bulkReady();
+  }
+
+  // bulk needs the shared fields filled in, plus at least one line
+  function bulkReady() {
+    return !!($('url').value.trim() && clean(pick('medium', 'custom-medium')) && clean($('campaign').value) && $('bulk').value.trim());
+  }
+
+  function makeBulk() {
+    var lines = $('bulk').value.split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
+    var added = 0, dupes = 0, notes = [];
+    lines.forEach(function (line, i) {
+      var cols = line.split(',').map(function (c) { return c.trim(); });
+      var r = makeLink($('url').value, {
+        utm_source: cols[1] || pick('source', 'custom-source'),
+        utm_medium: pick('medium', 'custom-medium'),
+        utm_campaign: $('campaign').value,
+        utm_content: cols[0],
+        utm_term: cols[2] || ''
+      });
+      if (!r.row || !r.row.content) { notes.push('Line ' + (i + 1) + ' ("' + line + '") was skipped: no usable creator handle.'); return; }
+      if (saved.some(function (s) { return s.link === r.row.link; })) { dupes++; return; }
+      saved.push(r.row); added++;
+    });
+    if (dupes) notes.push(dupes + ' link' + (dupes > 1 ? 's were' : ' was') + ' already in the list.');
+    var ul = $('bulk-warns'); ul.textContent = '';
+    notes.forEach(function (w) { var li = document.createElement('li'); li.textContent = w; ul.appendChild(li); });
+    $('bulk-status').textContent = added ? 'Added ' + added + ' link' + (added > 1 ? 's' : '') + ' ✓' : '';
+    renderList();
+  }
+
+  function toCsv() {
+    var rows = [['creator', 'source', 'medium', 'campaign', 'term', 'link']].concat(saved.map(function (r) {
+      return [r.content, r.source, r.medium, r.campaign, r.term, r.link];
+    }));
+    return rows.map(function (r) { return r.map(csvCell).join(','); }).join('\n');
   }
 
   function render(link, warns) {
@@ -236,6 +290,7 @@
     var box = $('list');
     box.textContent = '';
     $('copy-all').disabled = !saved.length;
+    $('download').disabled = !saved.length;
     $('clear').disabled = !saved.length;
     if (!saved.length) {
       var p = document.createElement('p'); p.className = 'empty';
@@ -267,13 +322,18 @@
     saved.push(current); renderList(); $('status').textContent = 'Added ✓';
     $('content').value = ''; $('term').value = ''; build(); $('content').focus();
   });
-  $('copy-all').addEventListener('click', function () {
-    var rows = [['creator', 'source', 'medium', 'campaign', 'term', 'link']].concat(saved.map(function (r) {
-      return [r.content, r.source, r.medium, r.campaign, r.term, r.link];
-    }));
-    copyText(rows.map(function (r) { return r.map(csvCell).join(','); }).join('\n'), 'CSV copied ✓');
+  $('copy-all').addEventListener('click', function () { copyText(toCsv(), 'CSV copied ✓'); });
+  $('download').addEventListener('click', function () {
+    var blob = new Blob([toCsv()], { type: 'text/csv' });
+    var a = document.createElement('a');
+    var name = clean($('campaign').value) || 'utm-links';
+    a.href = URL.createObjectURL(blob); a.download = name + '.csv';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
   });
-  $('clear').addEventListener('click', function () { saved = []; renderList(); });
+  $('clear').addEventListener('click', function () { saved = []; renderList(); $('bulk-warns').textContent = ''; $('bulk-status').textContent = ''; });
+  $('bulk').addEventListener('input', function () { $('bulk-make').disabled = !bulkReady(); });
+  $('bulk-make').addEventListener('click', makeBulk);
 
   build();
 })();
